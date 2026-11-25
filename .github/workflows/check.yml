@@ -3,9 +3,8 @@
 # (.pre-commit-config.yaml) over the whole tree, cargo-deny's licence and
 # advisory checks among them, then the tests. "Build" builds and tests on each
 # platform terminal_polyfill runs on, each architecture on its own runner:
-# Linux amd64 at the x86-64-v3 level and arm64, and macOS on Apple silicon
-# and Intel. The Intel Macs it serves are older hardware, so their build sets
-# no CPU level. Every job is a required check (.github/settings.yml).
+# Linux amd64 and macOS Intel at the x86-64-v3 level, and Linux arm64 and
+# macOS Apple silicon. Every job is a required check (.github/settings.yml).
 name: Check
 
 on:
@@ -74,7 +73,7 @@ jobs:
             rustflags: ""
           - name: macos-amd64
             runner: macos-26-intel
-            rustflags: ""
+            rustflags: -C target-cpu=x86-64-v3
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:

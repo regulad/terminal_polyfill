@@ -29,6 +29,9 @@ labels:
     color: "0366d6"
     description: Dependency updates
 
+# The app applied everything above at the repository's creation but not this
+# protection, likely because master didn't exist yet; a push that touches
+# this file syncs it again.
 branches:
   - name: master
     # https://docs.github.com/en/rest/reference/repos#update-branch-protection
