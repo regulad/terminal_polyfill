@@ -1,0 +1,97 @@
+# Checks every pull request, Dependabot's among them, and every push to
+# master. "Hooks and tests" runs the pre-commit hooks a commit runs
+# (.pre-commit-config.yaml) over the whole tree, cargo-deny's licence and
+# advisory checks among them, then the tests. "Build" builds and tests on each
+# platform terminal_polyfill runs on, each architecture on its own runner:
+# Linux amd64 at the x86-64-v3 level and arm64, and macOS on Apple silicon
+# and Intel. The Intel Macs it serves are older hardware, so their build sets
+# no CPU level. Every job is a required check (.github/settings.yml).
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hooks:
+    name: Hooks and tests
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env:
+      PRE_COMMIT_VERSION: 4.7.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+          rustup component add rustfmt clippy
+      # Cargo's downloads and the dependencies' object files, keyed on
+      # Cargo.lock and the toolchain. Only a push to master saves it; pull
+      # requests read master's.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      # pre-commit's hook environments, cargo-deny's build among them, keyed
+      # on the hooks' revisions.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      # pipx, which the runner image carries: Ubuntu's own Python refuses a
+      # pip install outside a virtual environment (PEP 668).
+      - name: pre-commit
+        run: pipx install "pre-commit==${PRE_COMMIT_VERSION}"
+      # The hooks include cargo test (.pre-commit-config.yaml).
+      - name: Hooks and tests
+        run: pre-commit run --all-files --show-diff-on-failure
+
+  build:
+    name: Build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-amd64
+            runner: ubuntu-26.04
+            rustflags: -C target-cpu=x86-64-v3
+          - name: linux-arm64
+            runner: ubuntu-26.04-arm
+            rustflags: ""
+          - name: macos-arm64
+            runner: macos-26
+            rustflags: ""
+          - name: macos-amd64
+            runner: macos-26-intel
+            rustflags: ""
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: ${{ matrix.rustflags }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup update stable --no-self-update
+          rustup default stable
+      # Keyed per runner and RUSTFLAGS, so each platform has its own.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - name: Build
+        run: cargo build --locked --release
+      - name: Tests
+        run: cargo test --locked

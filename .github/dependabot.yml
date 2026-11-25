@@ -1,0 +1,61 @@
+# Dependabot keeps terminal_polyfill's dependencies current, weekly, as
+# Koala's does:
+#   * the crates (Cargo.toml, Cargo.lock);
+#   * the GitHub Actions in .github/workflows/;
+#   * the pre-commit hooks' revisions (.pre-commit-config.yaml).
+#
+# Each ecosystem gets one PR a week, on Monday morning, grouping its minor and
+# patch updates; each major comes on its own. workflows/dependabot-auto-merge.yml
+# has GitHub merge the crate updates but a major one once Check passes,
+# security updates included. Actions and pre-commit updates wait for a person,
+# since none of those projects promises SemVer.
+#
+# An update waits until its release is two weeks old (`cooldown`). Security
+# updates skip the cooldown.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      cargo:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pre-commit
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "05:00"
+      timezone: America/New_York
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+    labels: [dependencies]
+    groups:
+      pre-commit:
+        patterns: ["*"]

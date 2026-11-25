@@ -1,0 +1,54 @@
+# Repository configuration, managed by the Settings app
+# (https://github.com/repository-settings/app). The shared defaults come from
+# regulad/.github; this file sets only what is this repository's own.
+_extends: .github
+
+repository:
+  name: terminal_polyfill
+  description: >-
+    Runs a shell on a pseudo-terminal and carries out the OSC 52 clipboard
+    writes and OSC 777 notifications its terminal lacks
+  homepage: ""
+  private: false
+  # Topics: comma-and-space separated string, NOT a YAML list.
+  topics: terminal, pty, osc52, osc777, clipboard, notifications, rust
+  default_branch: master
+
+  archived: false
+  is_template: false
+
+  # workflows/dependabot-auto-merge.yml turns it on for Dependabot's minor,
+  # patch and security updates to the crates.
+  allow_auto_merge: true
+
+# Dependabot's pull requests carry it (dependabot.yml). Listed here because
+# the Settings app deletes labels that neither this file nor the shared one
+# lists.
+labels:
+  - name: dependencies
+    color: "0366d6"
+    description: Dependency updates
+
+branches:
+  - name: master
+    # https://docs.github.com/en/rest/reference/repos#update-branch-protection
+    protection:
+      # Off: Dependabot's updates merge on Check alone.
+      required_pull_request_reviews: null
+      required_status_checks:
+        # Off: Dependabot doesn't rebase a PR just because master moved, so a
+        # stale PR would never merge.
+        strict: false
+        # The jobs in workflows/check.yml, which runs on every pull request,
+        # by name.
+        contexts:
+          - Hooks and tests
+          - Build (linux-amd64)
+          - Build (linux-arm64)
+          - Build (macos-arm64)
+          - Build (macos-amd64)
+      # Off: Parker still pushes to master directly.
+      enforce_admins: false
+      # Off: a personal repository, where GitHub rejects user and team
+      # restrictions, and with them the whole protection.
+      restrictions: null
