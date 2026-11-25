@@ -1,0 +1,77 @@
+# pre-commit (https://pre-commit.com) hooks: the starting set from
+# regulad/skills, plus Koala's Rust hooks. `pre-commit install` installs them
+# (the git template does it in a new clone), and `pre-commit run --all-files`
+# runs them on the whole tree. Each rev is a full commit SHA with its release
+# in a `# frozen:` comment, as `pre-commit autoupdate --freeze` writes them.
+#
+# Needs on PATH: cargo with its fmt and clippy subcommands.
+default_install_hook_types: [pre-commit, commit-msg]
+# File hooks run on commits only. Without this they would also run at every
+# other installed stage, commit-msg included, against the message file.
+default_stages: [pre-commit]
+# The licence text stays exactly as published.
+exclude: '^LICENSE\.md$'
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+  # Commit messages follow Conventional Commits (git-conventional-commits.yaml).
+  - repo: https://github.com/qoomon/git-conventional-commits
+    rev: f00599350f1d22c14f431b4e458f1076124c0c0d  # frozen: v2.9.0
+    hooks:
+      - id: conventional-commits
+  # Dependencies: licences, RustSec advisories, banned crates and sources
+  # (deny.toml). Fetches the advisory database, so it needs the network.
+  # pre-commit builds cargo-deny at this revision in an environment of its
+  # own, so it needs no install.
+  - repo: https://github.com/EmbarkStudios/cargo-deny
+    rev: 9b2c32353742ac21438038b9d77b682be030ed5e  # frozen: 0.22.1
+    hooks:
+      - id: cargo-deny
+        name: cargo deny
+        args: [check]
+        types: [file]
+        files: '(^|/)Cargo\.(toml|lock)$|^deny\.toml$'
+  - repo: local
+    hooks:
+      # Formats in place (rustfmt.toml); a commit that needed it fails once,
+      # with the changes left to stage.
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --all
+        language: system
+        files: '\.rs$|(^|/)rustfmt\.toml$'
+        pass_filenames: false
+      - id: cargo-clippy
+        name: cargo clippy
+        entry: cargo clippy --all-targets -- -D warnings
+        language: system
+        files: '\.rs$|(^|/)Cargo\.(toml|lock)$'
+        pass_filenames: false
+      - id: cargo-test
+        name: cargo test
+        entry: cargo test --quiet
+        language: system
+        files: '\.rs$|(^|/)Cargo\.(toml|lock)$'
+        pass_filenames: false
+  # A TODO or FIXME names its GitHub issue, as TODO(#123). Markdown and this
+  # file use the words without being sentinels.
+  - repo: local
+    hooks:
+      - id: todo-needs-issue
+        name: TODO and FIXME name an issue, as TODO(#N)
+        language: pygrep
+        # Code only: never the commit message, which may name the words.
+        stages: [pre-commit]
+        entry: '\b(TODO|FIXME)\b(?!\(#\d+\))'
+        exclude_types: [markdown]
+        exclude: '^\.pre-commit-config\.yaml$'

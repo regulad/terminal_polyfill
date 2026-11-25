@@ -1,0 +1,19 @@
+# Commit messages follow Conventional Commits, checked by the
+# conventional-commits hook in .pre-commit-config.yaml. The convention block
+# is the tool's own default (git-conventional-commits.default.yaml at the
+# pinned rev).
+convention:
+  commitTypes:
+    - feat
+    - fix
+    - refactor
+    - perf
+    - style
+    - test
+    - build
+    - ops
+    - docs
+    - chore
+    - merge
+    - revert
+  commitScopes: []
