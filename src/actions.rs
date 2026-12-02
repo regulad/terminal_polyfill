@@ -6,6 +6,7 @@ use std::sync::mpsc;
 
 use base64::Engine as _;
 
+use crate::config::Config;
 use crate::osc;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -16,14 +17,14 @@ pub enum Action {
     Notify { title: String, body: String },
 }
 
-/// Whether the polyfill handles an OSC with this payload. Others, OSC 52's
-/// own queries included, go on to the terminal.
-pub fn claims(payload: &[u8]) -> bool {
+/// Whether the polyfill handles an OSC with this payload. Others go on to the
+/// terminal, and so do the sequences the configuration turns off.
+pub fn claims(payload: &[u8], config: &Config) -> bool {
     match osc::number(payload) {
-        b"52" => true,
+        b"52" => config.osc52.enabled,
         // urxvt's notify extension. VTE builds that carried Fedora's patch
         // also used 777 for precmd and preexec, which aren't notifications.
-        b"777" => payload.starts_with(b"777;notify;"),
+        b"777" => config.osc777.enabled && payload.starts_with(b"777;notify;"),
         _ => false,
     }
 }
@@ -128,11 +129,22 @@ mod tests {
 
     #[test]
     fn claims_copies_and_notifications_only() {
-        assert!(claims(b"52;c;aGk="));
-        assert!(claims(b"777;notify;T;B"));
-        assert!(!claims(b"777;precmd"));
-        assert!(!claims(b"0;title"));
-        assert!(!claims(b"5;1;rgb:00/00/00"));
+        let config = Config::default();
+        assert!(claims(b"52;c;aGk=", &config));
+        assert!(claims(b"777;notify;T;B", &config));
+        assert!(!claims(b"777;precmd", &config));
+        assert!(!claims(b"0;title", &config));
+        assert!(!claims(b"5;1;rgb:00/00/00", &config));
+    }
+
+    #[test]
+    fn a_sequence_turned_off_is_left_to_the_terminal() {
+        let mut config = Config::default();
+        config.osc52.enabled = false;
+        assert!(!claims(b"52;c;aGk=", &config));
+        assert!(claims(b"777;notify;T;B", &config));
+        config.osc777.enabled = false;
+        assert!(!claims(b"777;notify;T;B", &config));
     }
 
     #[test]

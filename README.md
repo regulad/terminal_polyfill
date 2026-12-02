@@ -5,12 +5,12 @@ terminal_polyfill runs your shell on a pseudo-terminal of its own and passes eve
 - **OSC 52** (copy to the clipboard), so a copy from nvim, tmux, Claude Code or a remote host over SSH reaches your clipboard.
 - **OSC 777;notify** (desktop notification), so a program, such as a Claude Code hook, can pop a notification from wherever it runs.
 
-It's for terminals that lack them: macOS Terminal.app, and VTE terminals such as Ptyxis and GNOME Terminal. Terminals that handle both themselves, such as Ghostty, don't need it.
+It's for terminals that lack them: macOS Terminal.app, VTE terminals such as Ptyxis and GNOME Terminal, and Windows Terminal before 1.26, which handles OSC 52 but not OSC 777. Terminals that handle both themselves, such as Ghostty, don't need it.
 
 ## Usage
 
 ```sh
-terminal_polyfill            # runs $SHELL
+terminal_polyfill            # runs $SHELL, or %COMSPEC% on Windows
 terminal_polyfill zsh -l     # runs any program
 ```
 
@@ -24,6 +24,20 @@ fi
 
 terminal_polyfill exits with the program's exit status.
 
+## Configuration
+
+A terminal that handles one of the two sequences itself doesn't need terminal_polyfill for it: Windows Terminal handles OSC 52, for one. The configuration file turns either off, and a sequence turned off passes through to the terminal unchanged:
+
+```toml
+[osc52]
+enabled = false
+
+[osc777]
+enabled = true
+```
+
+The file is `terminal_polyfill/config.toml` in the configuration directory: `$XDG_CONFIG_HOME` when that is set, on every platform, else `%APPDATA%` on Windows and `~/.config` elsewhere. Without a file, both sequences are handled. A file that can't be read or parsed is reported on stderr and otherwise ignored, so your shell still starts.
+
 ## Install
 
 Rust's stable toolchain is required.
@@ -34,17 +48,18 @@ cargo install --locked --git https://github.com/regulad/terminal_polyfill
 
 ## How it works
 
-- **Pass-through:** the program runs on a pseudo-terminal ([portable-pty](https://crates.io/crates/portable-pty)). Your keystrokes go to it unchanged, with your terminal in raw mode, and window size changes follow it.
+- **Pass-through:** the program runs on a pseudo-terminal ([portable-pty](https://crates.io/crates/portable-pty): a Unix pseudo-terminal, or ConPTY on Windows). Your keystrokes go to it unchanged, with your terminal in raw mode, and window size changes follow it.
 - **Scanning:** the program's output goes through a streaming scanner (`src/osc.rs`) that recognizes OSC sequences ended by either BEL or ST, even split across reads. Anything that isn't one of the two sequences above reaches your terminal byte for byte, other OSCs included.
-- **Clipboard:** an OSC 52 copy is decoded and put on the clipboard with [arboard](https://crates.io/crates/arboard): the general pasteboard on macOS, and the clipboard over Wayland's data-control protocol or X11 on Linux. The selection the sequence names (clipboard, primary, ...) is ignored. A clipboard read (`?`) is swallowed and not answered.
-- **Notifications:** an OSC 777 notification (`ESC ] 777 ; notify ; <title> ; <body>`) is shown with [notify-rust](https://crates.io/crates/notify-rust): through the desktop's notification server over D-Bus on Linux, and as Terminal.app's own on macOS. Other OSC 777 forms pass through.
+- **Clipboard:** an OSC 52 copy is decoded and put on the clipboard with [arboard](https://crates.io/crates/arboard): the general pasteboard on macOS, the clipboard over Wayland's data-control protocol or X11 on Linux, and the Windows clipboard. The selection the sequence names (clipboard, primary, ...) is ignored. A clipboard read (`?`) is swallowed and not answered.
+- **Notifications:** an OSC 777 notification (`ESC ] 777 ; notify ; <title> ; <body>`) is shown with [notify-rust](https://crates.io/crates/notify-rust): through the desktop's notification server over D-Bus on Linux, as Terminal.app's own on macOS, and as a Windows toast, under Windows PowerShell's name, which notify-rust uses by default. Other OSC 777 forms pass through.
 - Both run on a worker thread, so a slow clipboard or notification server never holds up output.
+- **On Windows,** the console is switched to VT input and output on top of raw mode, so keys reach ConPTY as escape sequences and its output is carried out; both modes are put back on exit. Window size is polled every 200 ms, as a console has no SIGWINCH. ConPTY keeps its output open after the program exits, so terminal_polyfill closes the pseudo-console then.
 
 ## Limitations
 
-- macOS and Linux only for now. On Windows, Windows Terminal handles OSC 52 itself, and OSC 777 from version 1.26.
 - A program that has to *read* the clipboard through OSC 52 gets no answer.
-- Output ends when the program and everything it started have closed the terminal, so a background job that keeps it open keeps terminal_polyfill running.
+- On macOS and Linux, output ends when the program and everything it started have closed the terminal, so a background job that keeps it open keeps terminal_polyfill running. On Windows it ends when the program exits.
+- On Windows, a Ctrl+Z typed along with other keys in one read, as in a paste, is lost: Rust's console input drops a Ctrl+Z that ends a read. A Ctrl+Z on its own reaches the program.
 
 ## Prior art
 
