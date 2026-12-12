@@ -75,3 +75,9 @@ repos:
         entry: '\b(TODO|FIXME)\b(?!\(#\d+\))'
         exclude_types: [markdown]
         exclude: '^\.pre-commit-config\.yaml$'
+  # README.md's disclosure of LLM use, checked at the commit-msg stage so that
+  # the commit being made counts.
+  - repo: https://github.com/regulad/pre-commit-hooks
+    rev: 83c4096bab50ff8a30ba19959f888e1ace0119b3  # frozen: v0.4.1
+    hooks:
+      - id: ai-usage-disclosure

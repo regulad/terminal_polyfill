@@ -72,6 +72,11 @@ A search on 2026-11-25 found pseudo-terminal shims for OSC 52 only, none for OSC
 
 VTE itself has declined OSC 52 ([GNOME/vte#2495](https://gitlab.gnome.org/GNOME/vte/-/issues/2495)).
 
+## LLM usage
+
+<!--AI_USAGE_DISCLOSED-->
+Anthropic's Claude Code using the model Claude Opus 5.5 was used to accelerate the iteration of this project.
+
 ## Licence
 
 terminal_polyfill is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 or (at your option) any later version. See [LICENSE.md](LICENSE.md).
