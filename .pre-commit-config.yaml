@@ -34,7 +34,7 @@ repos:
   # pre-commit builds cargo-deny at this revision in an environment of its
   # own, so it needs no install.
   - repo: https://github.com/EmbarkStudios/cargo-deny
-    rev: 9b2c32353742ac21438038b9d77b682be030ed5e  # frozen: 0.22.1
+    rev: a3bae08d718f3ae263ebaccc58672c1694101819  # frozen: 0.22.2
     hooks:
       - id: cargo-deny
         name: cargo deny
