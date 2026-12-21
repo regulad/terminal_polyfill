@@ -33,7 +33,7 @@ signal-hook = "0.4.6"
 # The console's VT input and output modes, which crossterm's raw mode leaves
 # alone.
 [target."cfg(windows)".dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Console"] }
+windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Console"] }
 
 [profile.release]
 strip = true
