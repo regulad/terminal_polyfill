@@ -40,7 +40,13 @@ The file is `terminal_polyfill/config.toml` in the configuration directory: `$XD
 
 ## Install
 
-Rust's stable toolchain is required.
+With Homebrew, on macOS or Linux:
+
+```sh
+brew install regulad/tap/terminal_polyfill
+```
+
+Or with Cargo, on any platform, which needs Rust's stable toolchain:
 
 ```sh
 cargo install --locked --git https://github.com/regulad/terminal_polyfill
@@ -75,8 +81,8 @@ VTE itself has declined OSC 52 ([GNOME/vte#2495](https://gitlab.gnome.org/GNOME/
 ## LLM usage
 
 <!--AI_USAGE_DISCLOSED-->
-Anthropic's Claude Code using the model Claude Opus 5.5 was used to accelerate the iteration of this project.
+Anthropic's Claude Code using the models Claude Opus 5.5 and Claude Sonnet 5.6 was used to accelerate the iteration of this project.
 
-## Licence
+## License
 
 terminal_polyfill is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, either version 3 or (at your option) any later version. See [LICENSE.md](LICENSE.md).
