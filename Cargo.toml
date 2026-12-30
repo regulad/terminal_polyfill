@@ -2,7 +2,7 @@
 name = "terminal_polyfill"
 # The release date, YYYY.M.D: a command-line tool a person runs, with no API
 # for other programs.
-version = "2026.12.1"
+version = "2026.12.29"
 edition = "2024"
 description = "Runs a shell in a pseudo-terminal and handles the escape sequences its terminal lacks: OSC 52 clipboard writes and OSC 777 notifications"
 license = "AGPL-3.0-or-later"
